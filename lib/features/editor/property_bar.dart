@@ -1,6 +1,7 @@
 import 'package:flowchart_core/flowchart_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/l10n.dart';
 import '../../data/doc_store.dart';
@@ -169,7 +170,7 @@ class _ColorMenu extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Color(colors[i]),
                 border: Border.all(color: Color(outlines[i]), width: 2),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: slCorners,
               ),
             ),
           ),
@@ -178,52 +179,56 @@ class _ColorMenu extends StatelessWidget {
   );
 }
 
-/// Buttons that add the five shapes.
+String shapeLabel(BuildContext context, NodeShape shape) => switch (shape) {
+  NodeShape.terminator => context.tr('Start/End', '시작/끝'),
+  NodeShape.process => context.tr('Process', '처리'),
+  NodeShape.decision => context.tr('Decision', '판단'),
+  NodeShape.io => context.tr('In/Out', '입출력'),
+  NodeShape.note => context.tr('Note', '주석'),
+};
+
+/// Chips that add the five shapes; the one of the selected shape is inked.
 class ShapeBar extends StatelessWidget {
-  const ShapeBar({super.key, required this.onAdd});
+  const ShapeBar({super.key, required this.onAdd, this.selected});
 
   final void Function(NodeShape shape) onAdd;
+  final NodeShape? selected;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final (shape, label) in [
-        (NodeShape.terminator, context.tr('Start/End', '시작/끝')),
-        (NodeShape.process, context.tr('Process', '처리')),
-        (NodeShape.decision, context.tr('Decision', '판단')),
-        (NodeShape.io, context.tr('In/Out', '입출력')),
-        (NodeShape.note, context.tr('Note', '주석')),
-      ])
-        Expanded(
-          child: InkWell(
-            key: ValueKey('add-${shape.name}'),
-            onTap: () => onAdd(shape),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CustomPaint(
-                    size: const Size(32, 22),
-                    painter: _ShapeIcon(
-                      shape,
-                      Theme.of(context).colorScheme.onSurface,
-                    ),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: SlGap.s),
+      child: Row(
+        children: [
+          for (final shape in const [
+            NodeShape.terminator,
+            NodeShape.process,
+            NodeShape.decision,
+            NodeShape.io,
+            NodeShape.note,
+          ])
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: SlGap.xs),
+              child: ChoiceChip(
+                key: ValueKey('add-${shape.name}'),
+                avatar: CustomPaint(
+                  size: const Size(18, 14),
+                  painter: _ShapeIcon(
+                    shape,
+                    shape == selected ? scheme.onPrimary : scheme.onSurface,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                ],
+                ),
+                label: Text(shapeLabel(context, shape)),
+                selected: shape == selected,
+                onSelected: (_) => onAdd(shape),
               ),
             ),
-          ),
-        ),
-    ],
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _ShapeIcon extends CustomPainter {

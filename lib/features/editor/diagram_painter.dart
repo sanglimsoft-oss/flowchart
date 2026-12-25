@@ -12,6 +12,9 @@ Color paperColor(Brightness brightness) => brightness == Brightness.dark
     ? const Color(0xFFDDDFE3)
     : const Color(0xFFFCFCFD);
 
+/// Text written on the empty paper.
+const Color paperHint = Color(0xFF55595F);
+
 Offset offsetOf(Vec v) => Offset(v.x, v.y);
 
 Vec vecOf(Offset o) => Vec(o.dx, o.dy);

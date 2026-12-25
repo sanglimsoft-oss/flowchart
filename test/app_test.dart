@@ -71,6 +71,9 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('add-process')));
     await tester.pumpAndSettle();
+    // The chips scroll sideways on a narrow screen.
+    await tester.ensureVisible(find.byKey(const ValueKey('add-decision')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('add-decision')));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));

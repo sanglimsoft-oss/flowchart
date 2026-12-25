@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flowchart_core/flowchart_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/l10n.dart';
 import '../../data/doc_store.dart';
 import '../export/export_sheet.dart';
 import 'canvas_view.dart';
+import 'diagram_painter.dart';
 import 'editor_controller.dart';
 import 'property_bar.dart';
 import 'text_dialog.dart';
@@ -23,6 +26,9 @@ class EditorPage extends ConsumerStatefulWidget {
 class _EditorPageState extends ConsumerState<EditorPage> {
   final _view = CanvasController();
   late final AppLifecycleListener _lifecycle;
+
+  /// The shape the round button adds: the one added last.
+  NodeShape _shape = NodeShape.process;
 
   EditorController get _editor => ref.read(editorProvider(widget.doc).notifier);
 
@@ -69,6 +75,43 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     if (name != null && name.isNotEmpty && mounted) _editor.rename(name);
   }
 
+  void _add(NodeShape shape) {
+    _shape = shape;
+    _editor.addNode(shape, _view.center);
+  }
+
+  Widget _dock(EditorState state) {
+    final node = state.selectedNode;
+    final count = state.selection.length;
+    final shapes = state.diagram.nodes.length;
+    return ActionDock(
+      action: ActionDot(
+        icon: Icons.add,
+        tooltip: context.tr('Add shape', '도형 추가'),
+        onPressed: () => _add(_shape),
+      ),
+      title: context.tr('Add shape', '도형 추가'),
+      caption: node != null
+          ? context.tr(
+              '${shapeLabel(context, node.shape)} selected',
+              '${shapeLabel(context, node.shape)} 선택됨',
+            )
+          : state.selectedEdge != null
+          ? context.tr('Line selected', '선 선택됨')
+          : count > 1
+          ? context.tr('$count selected', '$count개 선택됨')
+          : context.tr('$shapes shapes', '도형 $shapes개'),
+      trailing: IconButton(
+        tooltip: context.tr('Export', '내보내기'),
+        icon: const Icon(Icons.ios_share),
+        onPressed: () {
+          _editor.select({});
+          showExportSheet(context, state.diagram, state.name);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(editorProvider(widget.doc));
@@ -92,14 +135,6 @@ class _EditorPageState extends ConsumerState<EditorPage> {
               icon: const Icon(Icons.redo),
               onPressed: state.canRedo ? _editor.redo : null,
             ),
-            IconButton(
-              tooltip: context.tr('Export', '내보내기'),
-              icon: const Icon(Icons.ios_share),
-              onPressed: () {
-                _editor.select({});
-                showExportSheet(context, state.diagram, state.name);
-              },
-            ),
             PopupMenuButton<String>(
               onSelected: (v) =>
                   v == 'rename' ? _rename() : _editor.toggleSnap(),
@@ -117,6 +152,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
             ),
           ],
         ),
+        bottomNavigationBar: _dock(state),
         body: SafeArea(
           top: false,
           child: Column(
@@ -145,16 +181,14 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                       Center(
                         child: IgnorePointer(
                           child: Padding(
-                            padding: const EdgeInsets.all(32),
+                            padding: const EdgeInsets.all(SlGap.xl),
                             child: Text(
                               context.tr(
-                                'Add a shape from the bar below. Drag a blue '
-                                    'dot onto another shape to connect them.',
-                                '아래에서 도형을 추가하세요. 파란 점을 다른 도형으로 '
-                                    '끌면 선이 연결됩니다.',
+                                'Add a shape, then drag its blue dot to connect.',
+                                '도형을 추가하고 파란 점을 끌어 연결하세요.',
                               ),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Color(0xFF55595F)),
+                              style: const TextStyle(color: paperHint),
                             ),
                           ),
                         ),
@@ -164,7 +198,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                       bottom: 8,
                       child: Material(
                         color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: slCorners,
                         child: Column(
                           children: [
                             IconButton(
@@ -191,7 +225,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
               ),
               PropertyBar(doc: widget.doc, onEditText: _editText),
               const Divider(height: 1),
-              ShapeBar(onAdd: (shape) => _editor.addNode(shape, _view.center)),
+              ShapeBar(onAdd: _add, selected: state.selectedNode?.shape),
             ],
           ),
         ),

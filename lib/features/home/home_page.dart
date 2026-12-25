@@ -1,6 +1,7 @@
 import 'package:flowchart_core/flowchart_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/app_info.dart';
 import '../../core/l10n.dart';
@@ -127,6 +128,7 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final docs = ref.watch(docListProvider);
+    final last = docs.value?.firstOrNull;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr(AppInfo.nameEn, AppInfo.nameKo)),
@@ -140,11 +142,6 @@ class HomePage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _create(context, ref),
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('New', '새 문서')),
-      ),
       body: docs.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
@@ -156,60 +153,112 @@ class HomePage extends ConsumerWidget {
         data: (list) => list.isEmpty
             ? Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(32),
+                  padding: const EdgeInsets.all(SlGap.xl),
                   child: Text(
-                    context.tr(
-                      'No diagrams yet. Tap New to start from a blank page or '
-                          'an example.',
-                      '아직 문서가 없습니다. 새 문서를 눌러 빈 화면이나 예시로 '
-                          '시작하세요.',
-                    ),
+                    context.tr('No diagrams yet.', '아직 문서가 없습니다.'),
                     textAlign: TextAlign.center,
                   ),
                 ),
               )
-            : ListView.builder(
-                padding: const EdgeInsets.only(bottom: 88),
+            : GridView.builder(
+                padding: const EdgeInsets.all(SlGap.m),
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 220,
+                  mainAxisExtent:
+                      128 + MediaQuery.textScalerOf(context).scale(44),
+                  mainAxisSpacing: SlGap.s,
+                  crossAxisSpacing: SlGap.s,
+                ),
                 itemCount: list.length,
-                itemBuilder: (context, i) {
-                  final doc = list[i];
-                  final date = MaterialLocalizations.of(context)
-                      .formatShortDate(doc.updatedAt);
-                  return ListTile(
-                    key: ValueKey(doc.id),
-                    leading: _Thumbnail(doc.diagram),
-                    title: Text(
-                      doc.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      context.tr(
-                        '$date · ${doc.diagram.nodes.length} shapes',
-                        '$date · 도형 ${doc.diagram.nodes.length}개',
-                      ),
-                    ),
-                    onTap: () => _open(context, ref, doc),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (v) => _menu(context, ref, doc, v),
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'rename',
-                          child: Text(context.tr('Rename', '이름 바꾸기')),
+                itemBuilder: (context, i) => _tile(context, ref, list[i]),
+              ),
+      ),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.add,
+          tooltip: context.tr('New', '새 문서'),
+          onPressed: () => _create(context, ref),
+        ),
+        title: context.tr('New', '새 문서'),
+        caption: context.tr('Blank or example', '빈 문서 또는 예시'),
+        onTap: () => _create(context, ref),
+        trailing: last == null
+            ? null
+            : IconButton(
+                tooltip: context.tr('Open last diagram', '이어 하기'),
+                icon: const Icon(Icons.history),
+                onPressed: () => _open(context, ref, last),
+              ),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, WidgetRef ref, Doc doc) {
+    final theme = Theme.of(context);
+    final date = MaterialLocalizations.of(context)
+        .formatShortMonthDay(doc.updatedAt);
+    return Material(
+      key: ValueKey(doc.id),
+      color: theme.colorScheme.surfaceContainer,
+      borderRadius: slCorners,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(context, ref, doc),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _Thumbnail(doc.diagram)),
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          doc.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
                         ),
-                        PopupMenuItem(
-                          value: 'copy',
-                          child: Text(context.tr('Duplicate', '복제')),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(context.tr('Delete', '삭제')),
+                        Text(
+                          context.tr(
+                            '$date · ${doc.diagram.nodes.length} shapes',
+                            '$date · 도형 ${doc.diagram.nodes.length}개',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
-                  );
-                },
+                  ),
+                  PopupMenuButton<String>(
+                    onSelected: (v) => _menu(context, ref, doc, v),
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'rename',
+                        child: Text(context.tr('Rename', '이름 바꾸기')),
+                      ),
+                      PopupMenuItem(
+                        value: 'copy',
+                        child: Text(context.tr('Duplicate', '복제')),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text(context.tr('Delete', '삭제')),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -221,14 +270,10 @@ class _Thumbnail extends StatelessWidget {
   final Diagram diagram;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(8),
-    child: CustomPaint(
-      size: const Size.square(56),
-      painter: _ThumbnailPainter(
-        diagram,
-        paperColor(Theme.of(context).brightness),
-      ),
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _ThumbnailPainter(
+      diagram,
+      paperColor(Theme.of(context).brightness),
     ),
   );
 }
