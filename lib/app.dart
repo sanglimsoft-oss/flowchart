@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import 'core/app_info.dart';
 import 'core/l10n.dart';
@@ -15,11 +16,8 @@ class App extends StatelessWidget {
       onGenerateTitle: (context) => context.tr(AppInfo.nameEn, AppInfo.nameKo),
       supportedLocales: const [Locale('en'), Locale('ko')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF33465C)),
-      darkTheme: ThemeData(
-        colorSchemeSeed: const Color(0xFF33465C),
-        brightness: Brightness.dark,
-      ),
+      theme: sanglimTheme(Brightness.light),
+      darkTheme: sanglimTheme(Brightness.dark),
       home: const HomePage(),
     );
   }
