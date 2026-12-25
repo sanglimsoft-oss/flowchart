@@ -321,12 +321,10 @@ final class Diagram {
   final List<Edge> edges;
 
   /// The node with [id], or null.
-  Node? node(String id) {
-    for (final n in nodes) {
-      if (n.id == id) return n;
-    }
-    return null;
-  }
+  Node? node(String id) => _nodesById[id];
+
+  /// Built on first use; routing looks up two nodes per edge.
+  late final Map<String, Node> _nodesById = {for (final n in nodes) n.id: n};
 
   /// The edge with [id], or null.
   Edge? edge(String id) {
