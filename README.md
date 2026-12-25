@@ -2,7 +2,19 @@
 
 Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 순서도 & 다이어그램
 
-**Status:** in development. The app screens are not finished yet.
+A flowchart editor that works entirely on the device: no account, no network, no ads.
+
+## Features
+
+- Five standard shapes (start/end, process, decision, input/output, note) with move, resize, text and colors
+- Connect shapes by dragging a dot from one onto another; lines follow when shapes move
+- Straight or elbow lines, arrowheads, line labels
+- Grid snapping and alignment guides, undo and redo, duplicate, pinch to zoom
+- Export to PNG (optionally transparent), PDF (one A4 page) or SVG (optionally transparent)
+- Several documents with automatic saving, plus three built-in examples
+- English and Korean, light and dark
+
+In the PDF the diagram is embedded as a high-resolution picture.
 
 - `lib/` — the Flutter app
 - `packages/flowchart_core/` — the logic, in pure Dart
@@ -12,6 +24,8 @@ Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 순서도 
 ```sh
 flutter pub get
 flutter run
+flutter test
+(cd packages/flowchart_core && dart test)
 ```
 
 ## License
