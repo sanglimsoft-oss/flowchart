@@ -57,6 +57,7 @@ TextPainter _layout(String text, int color, double width, int maxLines) {
       text: text,
       style: TextStyle(
         color: Color(color),
+        fontFamily: 'Roboto',
         fontSize: diagramFontSize,
         height: _lineHeight,
       ),
@@ -110,7 +111,11 @@ String _wrap(String text, double width, int maxLines) {
   final painter = TextPainter(
     text: TextSpan(
       text: text,
-      style: const TextStyle(fontSize: diagramFontSize, height: _lineHeight),
+      style: const TextStyle(
+        fontFamily: 'Roboto',
+        fontSize: diagramFontSize,
+        height: _lineHeight,
+      ),
     ),
     textDirection: TextDirection.ltr,
   )..layout(maxWidth: width);
