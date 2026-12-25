@@ -4,6 +4,10 @@ Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 순서도 
 
 A flowchart editor that works entirely on the device: no account, no network, no ads.
 
+| Diagrams | Editor | Export |
+|---|---|---|
+| <img src="docs/home.png" width="240" alt="Saved diagrams with previews"> | <img src="docs/editor.png" width="240" alt="Editing a sign-in flowchart"> | <img src="docs/export.png" width="240" alt="Export to PNG, PDF or SVG"> |
+
 ## Features
 
 - Five standard shapes (start/end, process, decision, input/output, note) with move, resize, text and colors
