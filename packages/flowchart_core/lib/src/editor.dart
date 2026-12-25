@@ -329,3 +329,95 @@ final class DiagramEditor {
     _mergeKey = null;
   }
 }
+
+/// How [ArrangeNodes] lines shapes up.
+enum Arrangement {
+  /// Left edges on the leftmost one.
+  left,
+
+  /// Centres on one vertical line.
+  centerX,
+
+  /// Right edges on the rightmost one.
+  right,
+
+  /// Top edges on the topmost one.
+  top,
+
+  /// Centres on one horizontal line.
+  centerY,
+
+  /// Bottom edges on the lowest one.
+  bottom,
+
+  /// Equal horizontal gaps between the outermost two.
+  spaceX,
+
+  /// Equal vertical gaps between the outermost two.
+  spaceY,
+}
+
+/// Aligns or evenly spaces nodes.
+final class ArrangeNodes extends EditCommand {
+  /// Creates the command.
+  const ArrangeNodes(this.ids, this.arrangement);
+
+  /// Ids of the nodes to arrange.
+  final Set<String> ids;
+
+  /// What to do with them.
+  final Arrangement arrangement;
+
+  @override
+  Diagram apply(Diagram diagram) {
+    for (final id in ids) {
+      if (diagram.node(id) == null) throw ArgumentError('unknown node: $id');
+    }
+    if (ids.length < 2) return diagram;
+    final boxes = {for (final id in ids) id: diagram.node(id)!.bounds};
+    final all = boxes.values.reduce((a, b) => a.union(b));
+    final moves = <String, Vec>{};
+    if (arrangement == Arrangement.spaceX ||
+        arrangement == Arrangement.spaceY) {
+      final x = arrangement == Arrangement.spaceX;
+      double start(Box b) => x ? b.left : b.top;
+      double size(Box b) => x ? b.width : b.height;
+      final order = boxes.keys.toList()
+        ..sort((a, b) => (start(boxes[a]!) + size(boxes[a]!) / 2)
+            .compareTo(start(boxes[b]!) + size(boxes[b]!) / 2));
+      if (order.length < 3) return diagram;
+      final first = boxes[order.first]!, last = boxes[order.last]!;
+      var space = start(last) - start(first) - size(first);
+      for (final id in order.sublist(1, order.length - 1)) {
+        space -= size(boxes[id]!);
+      }
+      final gap = space / (order.length - 1);
+      var at = start(first) + size(first) + gap;
+      for (final id in order.sublist(1, order.length - 1)) {
+        final delta = at - start(boxes[id]!);
+        moves[id] = x ? Vec(delta, 0) : Vec(0, delta);
+        at += size(boxes[id]!) + gap;
+      }
+    } else {
+      for (final MapEntry(key: id, value: b) in boxes.entries) {
+        moves[id] = switch (arrangement) {
+          Arrangement.left => Vec(all.left - b.left, 0),
+          Arrangement.centerX =>
+            Vec(all.left + all.width / 2 - b.left - b.width / 2, 0),
+          Arrangement.right => Vec(all.right - b.right, 0),
+          Arrangement.top => Vec(0, all.top - b.top),
+          Arrangement.centerY =>
+            Vec(0, all.top + all.height / 2 - b.top - b.height / 2),
+          _ => Vec(0, all.bottom - b.bottom),
+        };
+      }
+    }
+    return diagram.copyWith(nodes: [
+      for (final n in diagram.nodes)
+        if (moves[n.id] case final move?)
+          n.copyWith(bounds: n.bounds.translate(move.x, move.y))
+        else
+          n,
+    ]);
+  }
+}

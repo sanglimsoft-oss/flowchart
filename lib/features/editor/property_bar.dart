@@ -45,6 +45,9 @@ class PropertyBar extends ConsumerWidget {
     if (state.selection.isEmpty) return const SizedBox.shrink();
     final node = state.selectedNode;
     final edge = state.selectedEdge;
+    final shapes = state.selection
+        .where((id) => state.diagram.node(id) != null)
+        .length;
 
     Widget button(IconData icon, String label, VoidCallback onPressed) =>
         IconButton(icon: Icon(icon), tooltip: label, onPressed: onPressed);
@@ -66,6 +69,30 @@ class PropertyBar extends ConsumerWidget {
               Icons.timeline,
               context.tr('Connect', '선 연결'),
               () => editor.startConnect(node.id),
+            ),
+          if (edge == null && shapes >= 2)
+            PopupMenuButton<Arrangement>(
+              icon: const Icon(Icons.align_horizontal_left),
+              tooltip: context.tr('Align and space', '정렬·간격'),
+              onSelected: editor.arrange,
+              itemBuilder: (context) => [
+                for (final (value, text) in [
+                  (Arrangement.left, context.tr('Align left', '왼쪽 맞춤')),
+                  (Arrangement.centerX, context.tr('Align centre', '가운데 맞춤')),
+                  (Arrangement.right, context.tr('Align right', '오른쪽 맞춤')),
+                  (Arrangement.top, context.tr('Align top', '위쪽 맞춤')),
+                  (Arrangement.centerY, context.tr('Align middle', '중간 맞춤')),
+                  (Arrangement.bottom, context.tr('Align bottom', '아래쪽 맞춤')),
+                  if (shapes >= 3) ...[
+                    (
+                      Arrangement.spaceX,
+                      context.tr('Space across', '가로 간격 맞춤'),
+                    ),
+                    (Arrangement.spaceY, context.tr('Space down', '세로 간격 맞춤')),
+                  ],
+                ])
+                  PopupMenuItem(value: value, child: Text(text)),
+              ],
             ),
           if (edge == null) ...[
             button(

@@ -14,6 +14,7 @@ A flowchart editor that works entirely on the device: no account, no network, no
 - Connect shapes by dragging a dot from one onto another; lines follow when shapes move
 - Straight or elbow lines, arrowheads, line labels
 - Grid snapping and alignment guides, undo and redo, duplicate, pinch to zoom
+- Align or evenly space several selected shapes
 - Export to PNG (optionally transparent), PDF (one A4 page) or SVG (optionally transparent)
 - Several documents with automatic saving, plus three built-in examples
 - English and Korean, light and dark

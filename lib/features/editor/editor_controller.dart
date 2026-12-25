@@ -251,6 +251,17 @@ class EditorController extends Notifier<EditorState> {
     });
   }
 
+  /// Aligns or spaces the selected shapes as one undo step.
+  void arrange(Arrangement arrangement) {
+    final ids = {
+      for (final id in _selection)
+        if (_editor.diagram.node(id) != null) id,
+    };
+    if (ids.length < 2) return;
+    _execute(ArrangeNodes(ids, arrangement));
+    _emit();
+  }
+
   void reorder(Order order) {
     if (_selection.isEmpty) return;
     _execute(Reorder(_selection, order));
