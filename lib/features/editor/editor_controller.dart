@@ -306,7 +306,11 @@ class EditorController extends Notifier<EditorState> {
   /// Moves the selection by [total] from where the drag began. [threshold] is
   /// the snapping distance in diagram units.
   void moveBy(Vec total, double threshold) {
-    if (_origins.isEmpty) return;
+    // Undo or delete with another finger can remove a shape mid-drag.
+    if (_origins.isEmpty ||
+        _origins.keys.any((id) => _editor.diagram.node(id) == null)) {
+      return;
+    }
     var target = _origins.values
         .reduce((a, b) => a.union(b))
         .translate(total.x, total.y);
@@ -340,6 +344,7 @@ class EditorController extends Notifier<EditorState> {
   void resize(int corner, Vec pointer) {
     if (_origins.length != 1) return;
     final MapEntry(key: id, value: box) = _origins.entries.first;
+    if (_editor.diagram.node(id) == null) return;
     final left = corner == 0 || corner == 3;
     final top = corner == 0 || corner == 1;
     var x = pointer.x, y = pointer.y;

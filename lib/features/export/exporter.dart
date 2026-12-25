@@ -31,7 +31,8 @@ const double _maxPixels = 4096;
 /// A file name that is safe on both platforms.
 String exportFileName(String name, ExportFormat format) {
   var base = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ').trim();
-  if (base.length > 60) base = base.substring(0, 60).trim();
+  // Cut by code point so that an emoji is never split in half.
+  base = String.fromCharCodes(base.runes.take(60)).trim();
   base = base.replaceFirst(RegExp(r'^\.+'), '');
   return '${base.isEmpty ? 'flowchart' : base}.${format.name}';
 }
@@ -117,7 +118,10 @@ class Exporter {
         ));
       case ExportFormat.svg:
         return utf8.encode(
-          toSvg(diagram, backgroundColor: transparent ? null : 0xFFFFFFFF),
+          toSvg(
+            wrapTexts(diagram),
+            backgroundColor: transparent ? null : 0xFFFFFFFF,
+          ),
         );
     }
   }

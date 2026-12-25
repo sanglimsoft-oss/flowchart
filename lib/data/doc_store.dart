@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flowchart_core/flowchart_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -25,8 +26,9 @@ class Doc {
     return Doc(
       id: id,
       name: name is String ? name : '',
+      // DateTime throws beyond this range.
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
-        updated is int ? updated : 0,
+        updated is int && updated.abs() <= 8640000000000000 ? updated : 0,
       ),
       diagram: Diagram.fromJson(json['diagram']),
     );
@@ -106,10 +108,10 @@ class FileDocStore implements DocStore {
             await file.readAsString(),
           ),
         );
-      } on FormatException {
-        // A damaged file stays on disk but is not listed.
-      } on FileSystemException {
-        // Same for a file that cannot be read.
+      } catch (error) {
+        // A damaged or unreadable file stays on disk but is not listed; it
+        // must never hide the other documents.
+        debugPrint('skipped $name: $error');
       }
     }
     return docs..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));

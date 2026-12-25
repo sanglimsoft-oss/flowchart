@@ -22,7 +22,7 @@
 		<string>ko</string>
 	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Used to save exported diagrams to Photos. 내보낸 이미지를 사진에 저장할 때 사용합니다.</string>
+	<string>Used to save exported diagrams to Photos.</string>
 	<key>CFBundleName</key>
 	<string>flowchart</string>
 	<key>CFBundlePackageType</key>

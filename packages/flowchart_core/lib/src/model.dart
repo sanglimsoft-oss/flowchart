@@ -403,9 +403,10 @@ String _string(Map<String, Object?> m, String key, [String? fallback]) {
 
 double _number(Map<String, Object?> m, String key) {
   final v = m[key];
-  return v is num && v.isFinite
+  // Far larger values overflow the routing arithmetic.
+  return v is num && v.abs() <= 1e7
       ? v.toDouble()
-      : throw FormatException('$key must be a finite number');
+      : throw FormatException('$key must be a number within ±10,000,000');
 }
 
 int _color(Map<String, Object?> m, String key, int fallback) {

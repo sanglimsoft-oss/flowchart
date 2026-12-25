@@ -1,8 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flowchart/app.dart';
 import 'package:flowchart/data/doc_store.dart';
 import 'package:flowchart/data/examples.dart';
+import 'package:flowchart/features/editor/canvas_view.dart';
 import 'package:flowchart/features/editor/editor_controller.dart';
 import 'package:flowchart/features/export/exporter.dart';
 import 'package:flowchart_core/flowchart_core.dart';
@@ -133,6 +136,72 @@ void main() {
 
     expect(exporter.saved, ['Flow  one two.png']);
     expect(find.text('Saved'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a new store restores saved files and skips damaged ones', () async {
+    final root = await Directory.systemTemp.createTemp('flowchart');
+    addTearDown(() => root.delete(recursive: true));
+    final diagram = exampleDiagram('login', korean: true);
+    await FileDocStore(root).save(
+      Doc(id: 'a', name: '저장', updatedAt: DateTime(2026), diagram: diagram),
+    );
+    File('${root.path}/diagrams/broken.json').writeAsStringSync('{"name":');
+    File('${root.path}/diagrams/binary.json').writeAsBytesSync([0xff, 0xfe]);
+    File('${root.path}/diagrams/huge.json').writeAsStringSync(
+      '{"diagram":{"version":1,"edges":[],"nodes":[{"id":"n","shape":'
+      '"process","x":1e308,"y":0,"width":1e308,"height":10}]}}',
+    );
+    File('${root.path}/diagrams/date.json').writeAsStringSync(
+      '{"updatedAt":9223372036854775807,'
+      '"diagram":{"version":1,"nodes":[],"edges":[]}}',
+    );
+
+    final docs = await FileDocStore(root).list();
+    expect(docs.map((d) => d.id), ['a', 'date']);
+    expect(docs.first.diagram, diagram);
+  });
+
+  testWidgets('PNG, PDF and SVG exports produce real files', (tester) async {
+    final diagram = exampleDiagram('return', korean: false);
+    final long = diagram.copyWith(
+      nodes: [for (final n in diagram.nodes) n.copyWith(text: 'word ' * 40)],
+    );
+    await tester.runAsync(() async {
+      const exporter = Exporter();
+      final png = await exporter.build(long, ExportFormat.png);
+      expect(png.take(4), [0x89, 0x50, 0x4E, 0x47]);
+      final pdf = await exporter.build(long, ExportFormat.pdf);
+      expect(ascii.decode(pdf.sublist(0, 4)), '%PDF');
+      final svg = utf8.decode(await exporter.build(long, ExportFormat.svg));
+      expect(svg, contains('…</tspan>'));
+      expect(svg, isNot(contains('word ' * 20)));
+    });
+  });
+
+  testWidgets('dragging a shape on the canvas moves it and saves', (
+    tester,
+  ) async {
+    final store = MemoryDocStore();
+    await _pump(tester, store);
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Blank diagram'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('add-process')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    final before = store.docs.values.single.diagram.nodes.single.bounds;
+
+    // The new shape sits in the middle of the canvas.
+    await tester.dragFrom(
+      tester.getCenter(find.byType(CanvasView)),
+      const Offset(80, 60),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final after = store.docs.values.single.diagram.nodes.single.bounds;
+    expect(after.left, greaterThan(before.left));
+    expect(after.top, greaterThan(before.top));
     expect(tester.takeException(), isNull);
   });
 

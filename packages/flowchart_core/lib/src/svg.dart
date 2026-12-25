@@ -66,12 +66,12 @@ String toSvg(Diagram diagram,
         '${_paint('fill', backgroundColor)}/>');
   }
 
-  void text(String value, Vec center, int color) {
+  void text(String value, Vec center, int color, [String extra = '']) {
     if (value.isEmpty) return;
     final lines = value.split('\n');
     final lineHeight = fontSize * 1.25;
     out.write('<text text-anchor="middle" dominant-baseline="central" '
-        '${_paint('fill', color)}>');
+        '${_paint('fill', color)}$extra>');
     for (var i = 0; i < lines.length; i++) {
       final y = center.y + (i - (lines.length - 1) / 2) * lineHeight;
       out.write('<tspan x="${_n(center.x)}" y="${_n(y)}">'
@@ -129,7 +129,10 @@ String toSvg(Diagram diagram,
 
   // Labels go last so that no shape hides them.
   for (final e in diagram.edges) {
-    text(e.label, routeEdge(diagram, e).labelPosition, e.color);
+    final at = routeEdge(diagram, e).labelPosition;
+    // A white copy underneath keeps the line from striking through the label.
+    text(e.label, at, 0xFFFFFFFF, ' stroke="#ffffff" stroke-width="6"');
+    text(e.label, at, e.color);
   }
   out.writeln('</svg>');
   return out.toString();
