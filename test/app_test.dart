@@ -193,9 +193,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     final before = store.docs.values.single.diagram.nodes.single.bounds;
 
-    // The new shape sits in the middle of the canvas.
+    // The shape was added mid-canvas, before the property bar appeared below
+    // and made the canvas 48 high shorter.
     await tester.dragFrom(
-      tester.getCenter(find.byType(CanvasView)),
+      tester.getCenter(find.byType(CanvasView)) + const Offset(0, 24),
       const Offset(80, 60),
     );
     await tester.pump(const Duration(seconds: 1));
